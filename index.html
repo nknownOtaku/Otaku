@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Otaku Syndicate — Anime Hub</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+/* ===========================
+   THEME VARIABLES
+=========================== */
+:root {
+    --bg: #0B0B0D;
+    --text: #ffffff;
+    --card: #1a1a1a;
+    --accent: #FF4655;
+    --soft: #2d2d2d;
+}
+
+.light {
+    --bg: #ffffff;
+    --text: #1a1a1a;
+    --card: #f1f1f1;
+    --accent: #FF4655;
+    --soft: #e6e6e6;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+}
+
+/* ===========================
+   HEADER
+=========================== */
+header {
+    background: var(--card);
+    padding: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 20px;
+}
+
+header button {
+    background: var(--accent);
+    border: none;
+    padding: 8px 12px;
+    border-radius: 6px;
+    color: #fff;
+}
+
+/* ===========================
+   TABS
+=========================== */
+nav {
+    display: flex;
+    justify-content: space-around;
+    background: var(--card);
+    position: sticky;
+    bottom: 0;
+    padding: 10px 0;
+}
+
+nav div {
+    text-align: center;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+/* ===========================
+   SECTIONS
+=========================== */
+section {
+    display: none;
+    padding: 15px;
+}
+
+section.active {
+    display: block;
+}
+
+/* ===========================
+   SEARCH
+=========================== */
+#searchInput {
+    width: 90%;
+    padding: 12px;
+    border-radius: 10px;
+    border: none;
+    background: var(--soft);
+    color: var(--text);
+}
+
+.search-item {
+    display: flex;
+    gap: 10px;
+    background: var(--card);
+    padding: 10px;
+    border-radius: 8px;
+    margin-top: 10px;
+    cursor: pointer;
+}
+
+.search-item img {
+    width: 60px;
+    border-radius: 6px;
+}
+
+/* ===========================
+   SCHEDULE
+=========================== */
+.schedule-box {
+    background: var(--card);
+    padding: 12px;
+    margin: 12px 0;
+    border-radius: 8px;
+    border-left: 4px solid var(--accent);
+}
+
+/* ===========================
+   ANIME DETAILS
+=========================== */
+.anime-details img {
+    width: 100%;
+    border-radius: 10px;
+}
+
+.genre {
+    background: var(--accent);
+    padding: 4px 8px;
+    border-radius: 6px;
+    margin: 4px;
+    display: inline-block;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>Otaku Syndicate</h1>
+    <button id="themeToggle">Theme</button>
+</header>
+
+<h3 id="userDisplay" style="padding-left:15px;">Welcome, Guest</h3>
+
+<!-- ========================
+     HOME TAB
+======================== -->
+<section id="home" class="active">
+    <h2>Today's Releases</h2>
+    <div id="todayList"></div>
+
+    <h2>Weekly Schedule</h2>
+    <div id="weekList"></div>
+</section>
+
+<!-- ========================
+     SEARCH TAB
+======================== -->
+<section id="search">
+    <input id="searchInput" placeholder="Search anime...">
+    <div id="searchResults"></div>
+</section>
+
+<!-- ========================
+     DETAILS TAB
+======================== -->
+<section id="details">
+    <div id="animeDetails"></div>
+</section>
+
+<!-- ========================
+     ACCOUNT TAB
+======================== -->
+<section id="account">
+    <h2>Your Account</h2>
+    <p id="accName">User: Guest</p>
+    <button onclick="resetTheme()">Reset Theme</button>
+</section>
+
+<!-- ========================
+     NAVIGATION
+======================== -->
+<nav>
+    <div onclick="openTab('home')">🏠 Home</div>
+    <div onclick="openTab('search')">🔍 Search</div>
+    <div onclick="openTab('account')">👤 Account</div>
+</nav>
+
+<script>
+/* ===========================
+   TAB SWITCHER
+=========================== */
+function openTab(tab) {
+    document.querySelectorAll("section").forEach(s => s.classList.remove("active"));
+    document.getElementById(tab).classList.add("active");
+}
+
+/* ===========================
+   THEME SAVE/LOAD
+=========================== */
+if (localStorage.getItem("theme") === "light") {
+    document.body.classList.add("light");
+}
+
+document.getElementById("themeToggle").onclick = () => {
+    document.body.classList.toggle("light");
+    localStorage.setItem("theme", document.body.classList.contains("light") ? "light" : "dark");
+};
+
+function resetTheme() {
+    localStorage.removeItem("theme");
+    location.reload();
+}
+
+/* ===========================
+   TELEGRAM MINI APP
+=========================== */
+if (window.Telegram && Telegram.WebApp) {
+    Telegram.WebApp.expand();
+    let user = Telegram.WebApp.initDataUnsafe.user;
+
+    if (user) {
+        document.getElementById("userDisplay").innerText = "Welcome, " + user.first_name;
+        document.getElementById("accName").innerText = "User: " + user.first_name;
+    }
+}
+
+/* ===========================
+   FETCH SUBSPLEASE SCHEDULE
+=========================== */
+async function loadSchedule() {
+    let res = await fetch("https://subsplease.org/api/?f=schedule&tz=auto");
+    let data = await res.json();
+
+    let today = new Date().toLocaleDateString("en-US", { weekday: 'long' });
+
+    document.getElementById("todayList").innerHTML = "";
+    document.getElementById("weekList").innerHTML = "";
+
+    for (let day in data.schedule) {
+        // Weekly List
+        document.getElementById("weekList").innerHTML += `
+            <div class="schedule-box">
+                <b>${day}</b><br>${data.schedule[day].join("<br>")}
+            </div>
+        `;
+
+        // Today's Releases
+        if (day === today) {
+            data.schedule[day].forEach(item => {
+                document.getElementById("todayList").innerHTML += `
+                    <div class="schedule-box">${item}</div>
+                `;
+            });
+        }
+    }
+}
+
+loadSchedule();
+
+
+/* ===========================
+   ANI LIST SEARCH
+=========================== */
+const API = "https://graphql.anilist.co";
+
+async function fetchAniList(query) {
+    let body = {
+        query: `
+        query ($search: String) {
+            Page(page:1, perPage:15) {
+                media(search:$search, type:ANIME) {
+                    id
+                    title { romaji }
+                    coverImage { medium }
+                }
+            }
+        }
+        `,
+        variables: { search: query }
+    };
+
+    let res = await fetch(API, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(body)
+    });
+
+    return (await res.json()).data.Page.media;
+}
+
+document.getElementById("searchInput").addEventListener("input", async function() {
+    let q = this.value.trim();
+    if (!q) return (document.getElementById("searchResults").innerHTML = "");
+    
+    let results = await fetchAniList(q);
+
+    document.getElementById("searchResults").innerHTML = results.map(a => `
+        <div class="search-item" onclick="loadAnime(${a.id})">
+            <img src="${a.coverImage.medium}">
+            <div>${a.title.romaji}</div>
+        </div>
+    `).join("");
+});
+
+
+/* ===========================
+   LOAD ANIME DETAILS
+=========================== */
+async function loadAnime(id) {
+    openTab("details");
+
+    let body = {
+        query: `
+        query ($id: Int) {
+            Media(id:$id) {
+                title { romaji english }
+                description(asHtml:false)
+                episodes
+                status
+                genres
+                coverImage { large }
+                trailer { id site }
+            }
+        }
+        `,
+        variables: { id }
+    };
+
+    let res = await fetch(API, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(body)
+    });
+
+    let a = (await res.json()).data.Media;
+
+    let trailerHTML = "";
+    if (a.trailer && a.trailer.site === "youtube") {
+        trailerHTML = `
+        <iframe width="100%" height="200" src="https://www.youtube.com/embed/${a.trailer.id}" frameborder="0" allowfullscreen></iframe>
+        `;
+    }
+
+    document.getElementById("animeDetails").innerHTML = `
+        <div class="anime-details">
+            <img src="${a.coverImage.large}">
+            <h2>${a.title.english || a.title.romaji}</h2>
+            <p>${a.description}</p>
+            <p><b>Episodes:</b> ${a.episodes || "N/A"}</p>
+            <p><b>Status:</b> ${a.status}</p>
+            <p><b>Genres:</b></p>
+            ${a.genres.map(g => `<span class="genre">${g}</span>`).join("")}
+            <br><br>
+            ${trailerHTML}
+        </div>
+    `;
+}
+</script>
+
+</body>
+</html>
